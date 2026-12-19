@@ -1,0 +1,112 @@
+name: Release Android APK (arm64)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name'
+        required: false
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-arm64:
+    runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag || 'v0.1.0' }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Release tag: $TAG"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+          cache: true
+
+      - name: Ensure Android SDK and NDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          NDK="${ANDROID_NDK_HOME:-}"
+          if [ -z "$NDK" ] && [ -d "$SDK/ndk" ]; then
+            NDK=$(find "$SDK/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1 || true)
+          fi
+          if [ -z "$NDK" ] || [ ! -d "$NDK" ]; then
+            echo "Installing Android NDK 27.2.12479018..."
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" >/dev/null
+            NDK="$SDK/ndk/27.2.12479018"
+          fi
+          echo "Using ANDROID_NDK_HOME=$NDK"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+
+      - name: Run tests
+        run: go test ./...
+
+      - name: Check MyGo environment
+        run: go tool mygo doctor || true
+
+      - name: Build Android arm64 APK
+        run: go tool mygo build -platform android/arm64
+
+      - name: Prepare APK artifact
+        id: apk
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          SRC=$(find dist build .mygo -name '*.apk' -path '*release*' 2>/dev/null | head -n 1 || true)
+          if [ -z "$SRC" ]; then
+            SRC=$(find dist build -name '*.apk' 2>/dev/null | head -n 1 || true)
+          fi
+          if [ -z "$SRC" ]; then
+            echo "Error: APK not found!"
+            find . -maxdepth 4 -name '*.apk' -o -name '*.aab'
+            exit 1
+          fi
+          OUT="legado-mygo-${TAG}-arm64-v8a.apk"
+          cp "$SRC" "$OUT"
+          ls -lh "$OUT"
+          echo "path=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-mygo-${{ steps.meta.outputs.tag }}-arm64-v8a
+          path: ${{ steps.apk.outputs.path }}
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          APK="${{ steps.apk.outputs.path }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            NOTES=$(printf '基于 legado-E 与 MyGo Native UI 重构的 Android arm64-v8a 构建。\n\n- 架构：`arm64-v8a`\n- 签名：默认 debug 密钥（适合侧载体验，正式上架请配置 `android.keystore`）')
+            gh release create "$TAG" "$APK" \
+              --title "阅读 MyGo ${TAG} (Android arm64)" \
+              --notes "$NOTES"
+          fi

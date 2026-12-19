@@ -1,0 +1,29 @@
+{
+  "name": "legado-mygo",
+  "displayName": "阅读 MyGo",
+  "identifier": "io.legado.mygo",
+  "version": "0.1.0",
+  "urlSchemes": [
+    "legado"
+  ],
+  "fileAssociations": [
+    {
+      "extensions": ["txt"],
+      "name": "TXT 电子书",
+      "mimeType": "text/plain"
+    },
+    {
+      "extensions": ["epub"],
+      "name": "EPUB 电子书",
+      "mimeType": "application/epub+zip"
+    },
+    {
+      "extensions": ["json"],
+      "name": "Legado 规则文件",
+      "mimeType": "application/json"
+    }
+  ],
+  "android": {
+    "abis": ["arm64-v8a"]
+  }
+}

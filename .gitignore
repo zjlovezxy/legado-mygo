@@ -1,0 +1,9 @@
+.mygo/
+build/
+dist/
+*.apk
+*.aab
+*.db
+*.db-shm
+*.db-wal
+.DS_Store

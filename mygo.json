@@ -8,17 +8,17 @@
   ],
   "fileAssociations": [
     {
-      "extensions": ["txt"],
+      "ext": ["txt"],
       "name": "TXT 电子书",
       "mimeType": "text/plain"
     },
     {
-      "extensions": ["epub"],
+      "ext": ["epub"],
       "name": "EPUB 电子书",
       "mimeType": "application/epub+zip"
     },
     {
-      "extensions": ["json"],
+      "ext": ["json"],
       "name": "Legado 规则文件",
       "mimeType": "application/json"
     }

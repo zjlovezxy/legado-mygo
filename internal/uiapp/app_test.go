@@ -2,6 +2,8 @@ package uiapp
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -154,6 +156,55 @@ func TestApp_ImportTXT_ReaderAndReplaceRules(t *testing.T) {
 		t.Errorf("expected reader theme to switch to dark")
 	}
 
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked signal reads detected: %v", u)
+	}
+}
+
+func TestApp_ImportBookSourceFromURL(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(`[{
+			"bookSourceName": "顶点测试源",
+			"bookSourceUrl": "https://www.dingdian-test.example",
+			"enabled": true,
+			"searchUrl": "https://www.dingdian-test.example/s.php",
+			"ruleSearch": {
+				"bookList": "@CSS:.lastupdate ul li",
+				"name": "@CSS:.name a@text",
+				"bookUrl": "@CSS:.name a@href"
+			}
+		}]`))
+	}))
+	defer srv.Close()
+
+	app, _ := newTestApp(t)
+	tt := ui.NewTester(app.View, 420, 820)
+	defer tt.Close()
+
+	if err := tt.Click("书源"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("网络导入"); err != nil {
+		t.Fatal(err)
+	}
+	app.sourceImportURL.Set(srv.URL)
+	tt.Frame()
+
+	if err := tt.Click("开始网络导入"); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		tt.Frame()
+		if tt.HasText("顶点测试源") {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if !tt.HasText("顶点测试源") {
+		t.Fatalf("expected URL-imported source 顶点测试源, got %q", tt.Texts())
+	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("untracked signal reads detected: %v", u)
 	}

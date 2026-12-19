@@ -22,6 +22,16 @@ func (a *App) mineView() {
 			ui.Column().Style(s.Width(s.Fill), s.Padding(8, 0, 28, 0), s.Gap(16)).Children(func() {
 				mobile.Section("内容与净化", func() {
 					mobile.ListRow(mobile.RowOptions{
+						Title:      "网络导入书源",
+						Subtitle:   "输入书源订阅链接或 legado:// 导入链接",
+						Disclosure: true,
+					}).OnClick(func() {
+						a.sourceImportMsg.Set("")
+						a.tab.Set(2)
+						a.sourceImportOpen.Set(true)
+					})
+
+					mobile.ListRow(mobile.RowOptions{
 						Title:      "导入本地书籍",
 						Subtitle:   "支持 TXT（自动识别编码/分章）与 EPUB",
 						Disclosure: true,

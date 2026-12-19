@@ -2,7 +2,7 @@
   "name": "legado-mygo",
   "displayName": "阅读 MyGo",
   "identifier": "io.legado.mygo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "urlSchemes": [
     "legado"
   ],

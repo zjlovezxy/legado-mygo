@@ -101,14 +101,24 @@ func (r *AnalyzeRule) applyJSToElements(elems []any, jsSteps []string) []any {
 	return elems
 }
 
+func trimPrefixFold(s, prefix string) (string, bool) {
+	if len(s) >= len(prefix) && strings.EqualFold(s[:len(prefix)], prefix) {
+		return s[len(prefix):], true
+	}
+	return s, false
+}
+
 func (r *AnalyzeRule) getElementsSingle(rule string) []any {
 	if rule == "" {
 		return nil
 	}
 
 	// JSONPath
-	if strings.HasPrefix(rule, "@json:") || strings.HasPrefix(rule, "$.") || strings.HasPrefix(rule, "$[") {
-		expr := strings.TrimPrefix(rule, "@json:")
+	if rest, ok := trimPrefixFold(rule, "@json:"); ok || strings.HasPrefix(rule, "$.") || strings.HasPrefix(rule, "$[") {
+		expr := rule
+		if ok {
+			expr = rest
+		}
 		expr = strings.TrimPrefix(expr, "$.")
 		if strings.HasPrefix(rule, "$[") {
 			expr = strings.TrimPrefix(rule, "$")
@@ -128,10 +138,10 @@ func (r *AnalyzeRule) getElementsSingle(rule string) []any {
 	}
 
 	// XPath
-	if strings.HasPrefix(rule, "@XPath:") || strings.HasPrefix(rule, "@xpath:") || strings.HasPrefix(rule, "//") {
+	if rest, ok := trimPrefixFold(rule, "@xpath:"); ok || strings.HasPrefix(rule, "//") {
 		expr := rule
-		if strings.HasPrefix(strings.ToLower(expr), "@xpath:") {
-			expr = expr[len("@xpath:"):]
+		if ok {
+			expr = rest
 		}
 		node := r.asHTMLNode()
 		if node == nil {
@@ -149,7 +159,7 @@ func (r *AnalyzeRule) getElementsSingle(rule string) []any {
 	}
 
 	// CSS / Jsoup shorthand
-	expr := strings.TrimPrefix(rule, "@css:")
+	expr, _ := trimPrefixFold(rule, "@css:")
 	sel := r.asSelection()
 	if sel == nil {
 		return nil
@@ -233,7 +243,7 @@ func (r *AnalyzeRule) GetString(rule string) string {
 		return ""
 	}
 	// Pure JS rule
-	if strings.HasPrefix(rule, "@js:") || (strings.HasPrefix(rule, "<js>") && strings.HasSuffix(rule, "</js>")) {
+	if _, ok := trimPrefixFold(rule, "@js:"); ok || (strings.HasPrefix(rule, "<js>") && strings.HasSuffix(rule, "</js>")) {
 		_, jsSteps := splitRuleJS(rule)
 		cur := r.contentAsString()
 		for _, script := range jsSteps {
@@ -265,8 +275,11 @@ func (r *AnalyzeRule) getStringListSingle(rule string) []string {
 	}
 
 	// JSONPath
-	if strings.HasPrefix(rule, "@json:") || strings.HasPrefix(rule, "$.") || strings.HasPrefix(rule, "$[") {
-		expr := strings.TrimPrefix(rule, "@json:")
+	if rest, ok := trimPrefixFold(rule, "@json:"); ok || strings.HasPrefix(rule, "$.") || strings.HasPrefix(rule, "$[") {
+		expr := rule
+		if ok {
+			expr = rest
+		}
 		expr = strings.TrimPrefix(expr, "$.")
 		if strings.HasPrefix(rule, "$[") {
 			expr = strings.TrimPrefix(rule, "$")
@@ -300,10 +313,10 @@ func (r *AnalyzeRule) getStringListSingle(rule string) []string {
 	}
 
 	// XPath
-	if strings.HasPrefix(rule, "@XPath:") || strings.HasPrefix(rule, "@xpath:") || strings.HasPrefix(rule, "//") {
+	if rest, ok := trimPrefixFold(rule, "@xpath:"); ok || strings.HasPrefix(rule, "//") {
 		expr := rule
-		if strings.HasPrefix(strings.ToLower(expr), "@xpath:") {
-			expr = expr[len("@xpath:"):]
+		if ok {
+			expr = rest
 		}
 		node := r.asHTMLNode()
 		if node == nil {
@@ -324,7 +337,7 @@ func (r *AnalyzeRule) getStringListSingle(rule string) []string {
 	}
 
 	// CSS / Jsoup shorthand with optional trailing extractor (@text, @href, @html, etc.)
-	expr := strings.TrimPrefix(rule, "@css:")
+	expr, _ := trimPrefixFold(rule, "@css:")
 	sel := r.asSelection()
 	if sel == nil {
 		if s, ok := r.content.(string); ok {
@@ -617,7 +630,7 @@ func splitRuleJS(rule string) (string, []string) {
 		}
 		return ""
 	})
-	if idx := strings.Index(core, "@js:"); idx >= 0 {
+	if idx := strings.Index(strings.ToLower(core), "@js:"); idx >= 0 {
 		scripts = append(scripts, strings.TrimSpace(core[idx+4:]))
 		core = core[:idx]
 	}

@@ -86,10 +86,12 @@ type App struct {
 	readerBMOpen     *ui.Signal[bool]
 
 	// BookSource management state
-	sourceFilter     *ui.Signal[string]
-	sourceImportOpen *ui.Signal[bool]
-	sourceImportText *ui.Signal[string]
-	sourceImportMsg  *ui.Signal[string]
+	sourceFilter        *ui.Signal[string]
+	sourceImportOpen    *ui.Signal[bool]
+	sourceImportURL     *ui.Signal[string]
+	sourceImportText    *ui.Signal[string]
+	sourceImportLoading *ui.Signal[bool]
+	sourceImportMsg     *ui.Signal[string]
 
 	// ReplaceRule management state
 	replaceImportOpen *ui.Signal[bool]
@@ -150,10 +152,12 @@ func NewApp(st *store.Store, svc *engine.BookService) *App {
 		readerBookmarks:  ui.NewSignalFunc([]model.Bookmark{}, func(_, _ []model.Bookmark) bool { return false }),
 		readerBMOpen:     ui.NewSignal(false),
 
-		sourceFilter:     ui.NewSignal(""),
-		sourceImportOpen: ui.NewSignal(false),
-		sourceImportText: ui.NewSignal(""),
-		sourceImportMsg:  ui.NewSignal(""),
+		sourceFilter:        ui.NewSignal(""),
+		sourceImportOpen:    ui.NewSignal(false),
+		sourceImportURL:     ui.NewSignal(""),
+		sourceImportText:    ui.NewSignal(""),
+		sourceImportLoading: ui.NewSignal(false),
+		sourceImportMsg:     ui.NewSignal(""),
 
 		replaceImportOpen: ui.NewSignal(false),
 		replaceImportText: ui.NewSignal(""),

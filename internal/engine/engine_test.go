@@ -32,6 +32,17 @@ func TestAnalyzeRule_CSSAndJsoupShorthand(t *testing.T) {
 	if got := ar.GetString("class.item.1@class.author@text"); got != "戏诸侯" {
 		t.Errorf("got indexed author %q, want 戏诸侯", got)
 	}
+
+	metaHTML := `<html><head><meta property="og:novel:book_name" content="斗破苍穹"/></head><body><div class="lastupdate"><ul><li><span class="name"><a href="/b/9">斗破苍穹</a></span></li></ul></div></body></html>`
+	mr := NewAnalyzeRule(metaHTML, "https://www.dingdian888.com")
+	if got := mr.GetString("@CSS:meta[property='og:novel:book_name']@content"); got != "斗破苍穹" {
+		t.Errorf("got @CSS meta %q, want 斗破苍穹", got)
+	}
+	if elems := mr.GetElements("@CSS:.lastupdate ul li"); len(elems) != 1 {
+		t.Fatalf("got %d @CSS elements, want 1", len(elems))
+	} else if got := mr.Clone(elems[0]).GetString("@CSS:.name a@text"); got != "斗破苍穹" {
+		t.Errorf("got @CSS nested name %q, want 斗破苍穹", got)
+	}
 }
 
 func TestAnalyzeRule_XPathAndJSONPathAndRegexAndJS(t *testing.T) {
